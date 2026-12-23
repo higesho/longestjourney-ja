@@ -1,0 +1,33 @@
+#pragma code_page(65001)
+#include <windows.h>
+#ifdef DFCJP_TEST
+2 RCDATA "..\\build\\test\\DFCJP.dll"
+#else
+2 RCDATA "..\\build\\release\\DFCJP.dll"
+#endif
+3 RCDATA "..\\build\\text.tsv"
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041104B0"
+    BEGIN
+      VALUE "CompanyName", "higesho"
+      VALUE "FileDescription", "Dreamfall Chapters 日本語化パッチ"
+      VALUE "FileVersion", "1.0"
+      VALUE "InternalName", "version"
+      VALUE "OriginalFilename", "version.dll"
+      VALUE "ProductName", "Dreamfall Chapters 日本語化パッチ"
+      VALUE "ProductVersion", "1.0"
+      VALUE "Comments", "https://higesho.github.io/longestjourney-ja/chapters/"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0411, 1200
+  END
+END
