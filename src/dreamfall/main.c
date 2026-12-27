@@ -1,6 +1,6 @@
 /*
  * Dreamfall: The Longest Journey 日本語化パッチ（実行時部分）
- * dreamfall.exe に winmm.dll の代理として読み込まれる。ゲームのファイルは書き換えない。
+ * dreamfall.exe に dinput8.dll の代理として読み込まれる。ゲームのファイルは書き換えない。
  *  - 文章・字体: ゲームが .pak を読むときに、文章の表と字体のファイルだけを日本語版に差し替えて渡す（files.c, font.c）
  *  - 折り返し: 日本語の字の間で折り返し、禁則を守る（番地は型 sigs.h で探す）
  *  - 映像: せりふのあるムービーに字幕を描く（movie.c）
@@ -137,8 +137,11 @@ static void hook_code(void)
 }
 
 /* ------------------------------------------------------- 起動
- * exe は圧縮されていて、最初に winmm.dll（この DLL）を読み込み、残りの関数の番地を調べてから本体の開始位置へ飛ぶ。
- * 開始位置に割り込み、そこで関数の表（IAT）の中の番地を差し替える。 */
+ * exe は圧縮されていて、展開した後に dinput8.dll（この DLL）などを読み込み、関数の番地を調べてから本体の開始位置へ飛ぶ。
+ * 開始位置に割り込み、そこで関数の表（IAT）の中の番地を差し替える。
+ * ほかの物（Steam のオーバーレイなど）に先に読み込まれたときは、まだ展開前で開始位置が見つからない。
+ * そのときは展開係が使う GetProcAddress に割り込み、展開が済むのを待つ。
+ * （v1.0 は winmm.dll の代理で、オーバーレイが先に winmm を読むと英語のままになっていた） */
 static const struct { const char *dll, *fn; } HOOKS[] = {
     { "kernel32.dll", "CreateFileA" }, { "kernel32.dll", "ReadFile" }, { "kernel32.dll", "GetFileSize" }, { "kernel32.dll", "CloseHandle" },
     { "binkw32.dll", "_BinkOpen@8" }, { "binkw32.dll", "_BinkClose@4" }, { "binkw32.dll", "_BinkCopyToBuffer@28" },
@@ -156,7 +159,7 @@ static void hook_iat(void)
     enum { N = sizeof HOOKS / sizeof *HOOKS }; void *real[N], *hook[N]; int i, hit = 0; uint32_t *p, *e;
     uint8_t *b = (uint8_t*)GetModuleHandleA(NULL); IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew); IMAGE_SECTION_HEADER *sc = IMAGE_FIRST_SECTION(nt);
     for (i = 0; i < N; i++) {
-        HMODULE m = GetModuleHandleA(HOOKS[i].dll); hook[i] = NULL;
+        HMODULE m = strcmp(HOOKS[i].dll, "dinput8.dll") ? GetModuleHandleA(HOOKS[i].dll) : g_me; hook[i] = NULL;
         real[i] = m ? (void*)GetProcAddress(m, HOOKS[i].fn) : NULL;
         if (!real[i]) { dbg("no %s\n", HOOKS[i].fn); continue; }
 #ifdef DFJP_TEST
@@ -193,25 +196,48 @@ static __declspec(naked) void rel_stub(void) { __asm { pushad } __asm { call hoo
 #ifdef DFJP_TEST
 static __declspec(naked) void eng_stub(void) { __asm { pushad } __asm { call hook_iat } __asm { popad } __asm { push 74h } __asm { push dword ptr [g_entry_imm] } __asm { jmp dword ptr [g_entry] } }
 #endif
+static int hook_entry(void)
+{
+    uint8_t j[5], *p = find_sig(SIG_ENTRY); dbg("entry %p\n", p);
+    if (!p) return 0;
+    g_entry_imm = *(uint32_t*)(p + 3); g_entry = p + 7; j[0] = 0xe9; *(int32_t*)(j + 1) = (int32_t)((uint8_t*)entry_stub - p - 5); poke(p, j, 5); return 1;
+}
+/* 展開係の GetProcAddress。展開が済むまで、呼ばれるたびに開始位置を探す */
+static FARPROC (WINAPI *o_gpa)(HMODULE, LPCSTR); static void **g_gpa_slot;
+static FARPROC WINAPI h_gpa(HMODULE m, LPCSTR n)
+{
+    static int left = 3000;
+    if (left > 0 && (--left == 0 || hook_entry())) { left = 0; poke(g_gpa_slot, &o_gpa, 4); }
+    return o_gpa(m, n);
+}
+static void hook_unpacker(void)
+{
+    uint8_t *b = (uint8_t*)GetModuleHandleA(NULL); IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew);
+    IMAGE_DATA_DIRECTORY *dd = &nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT]; IMAGE_IMPORT_DESCRIPTOR *d; void *h = (void*)h_gpa, *real = (void*)GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetProcAddress");
+    if (!dd->VirtualAddress) return;
+    for (d = (IMAGE_IMPORT_DESCRIPTOR*)(b + dd->VirtualAddress); d->Name; d++) {
+        void **t = (void**)(b + d->FirstThunk);                       /* 名前の表は番地で上書きされて残らないので、番地で探す */
+        for (; *t; t++) if (*t == real) { *(void**)&o_gpa = real; g_gpa_slot = t; poke(t, &h, 4); dbg("unpacker %p\n", t); return; }
+    }
+}
 BOOL WINAPI DllMain(HINSTANCE h, DWORD why, LPVOID r)
 {
     (void)r;
     if (why == DLL_PROCESS_ATTACH) {
-        char *q; uint8_t *p, j[5];
+        char *q;
         g_me = h; DisableThreadLibraryCalls(h); proxy_init();
         GetModuleFileNameA(NULL, g_gamedir, MAX_PATH); q = strrchr(g_gamedir, '\\'); if (q) q[1] = 0;
 #ifdef DFJP_TEST
         testio_init();
         if (GetEnvironmentVariableA("DFJP_REL", NULL, 0)) {
-            HMODULE m; p = find_sig(SIG_ENTRY); m = LoadLibraryA("dfjp_rel.dll"); g_rel = 1; dbg("rel %p entry %p %02x\n", m, p, p ? *p : 0);
+            HMODULE m; uint8_t *p, j[5]; p = find_sig(SIG_ENTRY); m = LoadLibraryA("dfjp_rel.dll"); g_rel = 1; dbg("rel %p entry %p %02x\n", m, p, p ? *p : 0);
             if (p && *p == 0xe9) { g_rel_stub = p + 5 + *(int32_t*)(p + 1); j[0] = 0xe9; *(int32_t*)(j + 1) = (int32_t)((uint8_t*)rel_stub - p - 5); poke(p, j, 5); }
             else if (p) { g_entry_imm = *(uint32_t*)(p + 3); g_entry = p + 7; j[0] = 0xe9; *(int32_t*)(j + 1) = (int32_t)((uint8_t*)eng_stub - p - 5); poke(p, j, 5); }   /* 英語のまま（比較用） */
             return TRUE;
         }
 #endif
         files_init();
-        p = find_sig(SIG_ENTRY); dbg("entry %p\n", p);
-        if (p) { g_entry_imm = *(uint32_t*)(p + 3); g_entry = p + 7; j[0] = 0xe9; *(int32_t*)(j + 1) = (int32_t)((uint8_t*)entry_stub - p - 5); poke(p, j, 5); }
+        if (!hook_entry()) hook_unpacker();
     }
     return TRUE;
 }
