@@ -22,7 +22,7 @@
 <p class="tag">Steam 版「Dreamfall: The Longest Journey」を日本語で遊べるようにする、非公式のファンメイドパッチです。
 約8,600件の声つきのせりふの字幕、会話の選択肢、調べたときの言葉、メニュー、日誌、メール、品物の説明まで、ゲームの中の文章を日本語にしています。
 ゲームのフォルダにファイルを一つ置くだけで日本語になり、消せば英語に戻ります。</p>
-<p><a class="dl" href="https://github.com/higesho/longestjourney-ja/releases/tag/dreamfall-v1.1">ダウンロード（GitHub）</a></p>
+<p><a class="dl" href="https://github.com/higesho/longestjourney-ja/releases/tag/dreamfall-v1.0">ダウンロード（GitHub）</a></p>
 </section>
 
 <div class="text">
@@ -49,13 +49,12 @@
 <h2>入れ方</h2>
 <ol>
 <li>ダウンロードした <code>Dreamfall_JP.zip</code> を展開します。</li>
-<li>v1.0 を入れている場合は、先に古い <code>winmm.dll</code> を消します。</li>
-<li>中の <code>dinput8.dll</code> を、ゲームのフォルダ（<code>dreamfall.exe</code> があるフォルダ）にコピーします。Steam のライブラリでゲームを右クリックし、「管理」→「ローカルファイルを閲覧」を選ぶと、ゲームのフォルダが開きます。</li>
+<li>中の <code>winmm.dll</code> を、ゲームのフォルダ（<code>dreamfall.exe</code> があるフォルダ）にコピーします。Steam のライブラリでゲームを右クリックし、「管理」→「ローカルファイルを閲覧」を選ぶと、ゲームのフォルダが開きます。</li>
 <li>いつもどおり Steam から起動します。</li>
 </ol>
 
 <h2>外し方</h2>
-<p>置いた <code>dinput8.dll</code> を消します。英語に戻ります。ゲームのファイルは書き換えません。</p>
+<p>置いた <code>winmm.dll</code> を消します。英語に戻ります。ゲームのファイルは書き換えません。</p>
 
 <h2>遊ぶときの注意</h2>
 <ul>
@@ -69,7 +68,6 @@
 
 <h2>更新の記録</h2>
 <ul>
-<li>v1.1（2026-12-27）: Steam から起動すると日本語にならず、英語のままになることがある不具合を直しました。パッチのファイルは <code>winmm.dll</code> から <code>dinput8.dll</code> に変わりました。v1.0 を入れている場合は、前の <code>winmm.dll</code> を消してから、新しい <code>dinput8.dll</code> を置いてください。</li>
 <li>v1.0（2026-12-23）: 最初の公開。</li>
 </ul>
 

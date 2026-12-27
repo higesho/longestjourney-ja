@@ -11,7 +11,7 @@
 | 作品 | 状態 | ダウンロード |
 |---|---|---|
 | [ザ・ロンゲスト・ジャーニー](https://higesho.github.io/longestjourney-ja/longestjourney/)（The Longest Journey） | 公開中 | [TheLongestJourney_JP.zip](https://github.com/higesho/longestjourney-ja/releases/tag/tlj-v1.0) |
-| [ドリームフォール](https://higesho.github.io/longestjourney-ja/dreamfall/)（Dreamfall: The Longest Journey） | 公開中 | [Dreamfall_JP.zip](https://github.com/higesho/longestjourney-ja/releases/tag/dreamfall-v1.1) |
+| [ドリームフォール](https://higesho.github.io/longestjourney-ja/dreamfall/)（Dreamfall: The Longest Journey） | 公開中 | [Dreamfall_JP.zip](https://github.com/higesho/longestjourney-ja/releases/tag/dreamfall-v1.0) |
 | [ドリームフォール チャプターズ](https://higesho.github.io/longestjourney-ja/chapters/)（Dreamfall Chapters） | 公開中 | [DreamfallChapters_JP.zip](https://github.com/higesho/longestjourney-ja/releases/tag/chapters-v1.0) |
 
 入れ方と外し方は、サイトをご覧ください。
@@ -21,7 +21,7 @@
 
 `src/longestjourney/` は、第 1 作の日本語化 DLL（`winmm.dll`）のソースです。Visual Studio 2022 の `build.bat` でビルドします。訳文とフォントは入っていません。
 
-`src/dreamfall/` は、日本語化 DLL（`dinput8.dll`）のソースです。Visual Studio 2022 の `build.bat` でビルドします。訳文（`text.tsv`）とフォントは入っていないので、ビルドしただけの DLL では日本語になりません。
+`src/dreamfall/` は、日本語化 DLL（`winmm.dll`）のソースです。Visual Studio 2022 の `build.bat` でビルドします。訳文（`text.tsv`）とフォントは入っていないので、ビルドしただけの DLL では日本語になりません。
 
 `src/chapters/` は、「チャプターズ」の日本語化 DLL（`version.dll`）のソースです。C# の部分（`managed/`）のビルドには、ゲームに付属する Managed フォルダの DLL が要ります。訳文は入っていません。
 
